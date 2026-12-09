@@ -3,24 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bug Catcher · Runpod + SuperPlane</title>
+<title>Bug Catcher</title>
 <style>
 :root{--bg:#0a0b10;--panel:#12141c;--line:#232735;--text:#e8eaf2;--dim:#8a91a8;--high:#ff5d6c;--med:#ffb020;--low:#4cc2ff;--ok:#3ddc84}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
-header{padding:11px 20px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:center;flex-wrap:nowrap}
+header{padding:11px 20px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:center}
 h1{font-size:15.5px;margin:0;white-space:nowrap}
 .sub{color:var(--dim);font-size:12px}
-main{max-width:1080px;margin:0 auto;padding:14px 20px 36px;display:grid;gap:16px}
-button{background:#6c5ce7;color:#fff;border:0;border-radius:9px;padding:9px 14px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
-button:disabled{opacity:.5;cursor:progress}
+main{max-width:1080px;margin:0 auto;padding:14px 20px 36px}
+.tabs{display:flex;gap:8px;margin-bottom:14px}
+.tab{background:#151824;border:1px solid var(--line);color:var(--dim);border-radius:10px;padding:8px 16px;font-size:13.5px;font-weight:600;cursor:pointer}
+.tab.on{background:#1d2130;color:var(--text);border-color:#3a4157}
+.panel{display:none;gap:16px;flex-direction:column}
+.panel.on{display:flex}
+button.run{background:#6c5ce7;color:#fff;border:0;border-radius:9px;padding:9px 14px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+button.run:disabled{opacity:.5;cursor:progress}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
-.hero{border:1px solid #3a2230;border-left:6px solid var(--high);border-radius:16px;padding:26px;background:linear-gradient(180deg,#1a1116,#12141c 70%)}
-.hero.blue{border:1px solid #1f3140;border-left-color:var(--low);background:linear-gradient(180deg,#0d1a22,#12141c 70%)}
+.hero{border:1px solid #3a2230;border-left:6px solid var(--high);border-radius:16px;padding:24px;background:linear-gradient(180deg,#1a1116,#12141c 70%)}
 .kicker{display:inline-block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#ffb3bb;background:#2a141b;border:1px solid #4a2330;border-radius:99px;padding:4px 11px;margin-bottom:12px;font-weight:700}
-.hero.blue .kicker{color:#bfe6ff;background:#0f2230;border-color:#1f3f52}
-.hero h2{font-size:26px;line-height:1.25;margin:0 0 10px;letter-spacing:-.02em;max-width:30ch}
-.hero .lede{font-size:15.5px;color:#dfe3ee;margin:0 0 16px;max-width:72ch}
+.hero h2{font-size:25px;line-height:1.25;margin:0 0 10px;letter-spacing:-.02em;max-width:32ch}
+.hero .lede{font-size:15px;color:#dfe3ee;margin:0 0 15px;max-width:72ch}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
 .box{background:#0e1017;border:1px solid var(--line);border-radius:11px;padding:12px 14px}
 .box span{display:block;font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--dim);margin-bottom:5px;font-weight:700}
@@ -45,8 +48,6 @@ pre{margin:0;background:#080a0f;border:1px solid var(--line);border-radius:10px;
 .dot.ok{background:var(--ok)}
 .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.8px;color:var(--dim)}
 h2.sec{font-size:12.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);margin:0 0 11px}
-.sp{margin:12px 0 0}
-.sp .probe{border-bottom:0;padding:2px 0}
 @media (max-width:820px){.sub{display:none}h1{font-size:14.5px}header{padding:10px 16px}main{padding:12px 16px 32px}.hero{padding:18px 16px}.hero h2{font-size:20px}.hero .lede{font-size:14px}}
 @media (max-width:520px){#stamp{display:none}}
 </style>
@@ -54,88 +55,117 @@ h2.sec{font-size:12.5px;text-transform:uppercase;letter-spacing:.08em;color:var(
 <body>
 <header>
   <div>
-    <h1>Bug Catcher · Runpod + SuperPlane</h1>
-    <div class="sub">Runs on a Runpod pod. Checks both sponsors against their own public data.</div>
+    <h1>Bug Catcher</h1>
+    <div class="sub">Runs on a Runpod pod. Each tab checks one sponsor against its own public data.</div>
   </div>
   <div style="margin-left:auto;display:flex;gap:10px;align-items:center">
     <span class="mono" id="stamp">not run yet</span>
-    <button id="run">Scan now</button>
+    <button class="run" id="run">Scan now</button>
   </div>
 </header>
 <main>
-  <section class="hero" id="h1"></section>
-  <section class="hero blue" id="h2"></section>
-  <section class="card"><h2 class="sec">Runpod scan summary</h2><div class="stats" id="stats"></div></section>
-  <section class="card"><h2 class="sec">API probes</h2><div id="probes"></div></section>
-  <section class="card"><h2 class="sec">All Runpod findings</h2><div id="findings"></div></section>
+  <div class="tabs" role="tablist">
+    <button class="tab on" id="tab-runpod" role="tab" aria-selected="true">Runpod</button>
+    <button class="tab" id="tab-superplane" role="tab" aria-selected="false">SuperPlane</button>
+  </div>
+
+  <section class="panel on" id="panel-runpod" role="tabpanel">
+    <div class="hero" id="rp-hero"></div>
+    <div class="card"><h2 class="sec">Scan summary</h2><div class="stats" id="rp-stats"></div></div>
+    <div class="card"><h2 class="sec">API probes</h2><div id="rp-probes"></div></div>
+    <div class="card"><h2 class="sec">All findings</h2><div id="rp-findings"></div></div>
+  </section>
+
+  <section class="panel" id="panel-superplane" role="tabpanel">
+    <div class="hero" id="sp-hero"></div>
+    <div class="card"><h2 class="sec">Scan summary</h2><div class="stats" id="sp-stats"></div></div>
+    <div class="card"><h2 class="sec">API probes</h2><div id="sp-probes"></div></div>
+    <div class="card"><h2 class="sec">All findings</h2><div id="sp-findings"></div></div>
+  </section>
 </main>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-function heroHtml(kicker, h, emptyTitle, emptyLine) {
+function heroHtml(name, h) {
   if (!h) {
-    return `<div class="kicker">${esc(kicker)}</div><h2>${esc(emptyTitle)}</h2><p class="lede">${esc(emptyLine)}</p>`;
+    return `<div class="kicker">Executive summary · ${esc(name)}</div><h2>No contradiction found in this scan</h2>
+      <p class="lede">The checks ran, and none of them found conflicting data.</p>`;
   }
   const boxes = [["What is wrong", h.what], ["Scope", h.scope], ["Impact", h.impact], ["Confidence", h.confidence]]
     .map(([k, v]) => `<div class="box"><span>${k}</span><p>${esc(v)}</p></div>`).join("");
   const list = (h.examples || []).map((e) => `<li>${esc(e)}</li>`).join("");
-  return `<div class="kicker">${esc(kicker)}</div>
+  return `<div class="kicker">Executive summary · ${esc(name)}</div>
     <h2>${esc(h.title)}</h2>
     <p class="lede">${esc(h.oneLine)}</p>
     <div class="grid2">${boxes}</div>
     <div class="box" style="margin-top:12px">
-      <span>Reproduce it</span>
-      <pre>${esc(h.request)}</pre>
-      <span style="margin-top:11px">What I saw</span>
-      <pre>${esc(h.response)}</pre>
+      <span>Reproduce it</span><pre>${esc(h.request)}</pre>
+      <span style="margin-top:11px">What I saw</span><pre>${esc(h.response)}</pre>
       <ul class="olist">${list}</ul>
     </div>`;
 }
 
-async function scanRunpod() {
+const probesHtml = (probes) => (probes || []).map((p) =>
+  `<div class="probe"><i class="dot ${p.ok ? "ok" : ""}"></i><div><b>${esc(p.name)}</b><div class="mono">${esc(p.detail)}</div></div></div>`).join("");
+
+const findingsHtml = (findings) => (findings || []).length
+  ? findings.map((f) => `<div class="finding ${f.severity}"><h3>${esc(f.title)}</h3><p>${esc(f.detail)}</p>
+      <div class="tags"><span class="tag sev sev-${f.severity}">${f.severity}</span><span class="tag">${esc(f.rule)}</span><span class="tag">${esc(f.displayName)}</span></div></div>`).join("")
+  : '<span class="sub">No contradictions found.</span>';
+
+function statsHtml(d, extra) {
+  const f = d.findings || [];
+  const count = (s) => f.filter((x) => x.severity === s).length;
+  const tiles = [...extra, ["High", count("high")], ["Medium", count("medium")], ["Low", count("low")], ["Findings", f.length]];
+  return tiles.map(([k, v]) => `<div class="stat"><b>${v}</b><span>${esc(k)}</span></div>`).join("");
+}
+
+function render(name, prefix, d, extraStats) {
+  $(prefix + "-hero").innerHTML = heroHtml(name, d.headline);
+  $(prefix + "-stats").innerHTML = statsHtml(d, extraStats);
+  $(prefix + "-probes").innerHTML = probesHtml(d.probes);
+  $(prefix + "-findings").innerHTML = findingsHtml(d.findings);
+}
+
+async function loadRunpod() {
   const btn = $("run");
   btn.disabled = true; btn.textContent = "Scanning…";
   try {
     const d = await (await fetch("/api/scan")).json();
     $("stamp").textContent = new Date(d.scannedAt).toLocaleTimeString() + " · " + d.durationMs + " ms";
-    $("h1").innerHTML = heroHtml("Executive summary · Runpod", d.headline,
-      "No price contradiction found in this scan", "The catalog did not return a price for a tier marked as off.");
-    const s = d.summary || {};
-    $("stats").innerHTML = [
-      ["GPUs (GraphQL)", s.gpus ?? 0], ["GPUs (REST v2)", s.gpusV2 ?? 0],
-      ["High", s.bySeverity?.high ?? 0], ["Medium", s.bySeverity?.medium ?? 0],
-      ["Low", s.bySeverity?.low ?? 0], ["Findings", d.findings.length],
-    ].map(([k, v]) => `<div class="stat"><b>${v}</b><span>${k}</span></div>`).join("");
-    $("probes").innerHTML = d.probes.map((p) =>
-      `<div class="probe"><i class="dot ${p.ok ? "ok" : ""}"></i><div><b>${esc(p.name)}</b><div class="mono">${esc(p.detail)}</div></div></div>`).join("");
-    $("findings").innerHTML = d.findings.length
-      ? d.findings.map((f) => `<div class="finding ${f.severity}"><h3>${esc(f.title)}</h3><p>${esc(f.detail)}</p>
-          <div class="tags"><span class="tag sev sev-${f.severity}">${f.severity}</span><span class="tag">${esc(f.rule)}</span><span class="tag">${esc(f.displayName)}</span></div></div>`).join("")
-      : '<span class="sub">No contradictions found.</span>';
+    render("Runpod", "rp", d, [["GPUs (REST v2)", d.summary?.gpusV2 ?? 0], ["GPUs (GraphQL)", d.summary?.gpus ?? 0]]);
   } catch (e) {
-    $("h1").innerHTML = heroHtml("Executive summary · Runpod", null, "Scan failed", String(e));
+    $("rp-hero").innerHTML = `<div class="kicker">Executive summary · Runpod</div><h2>Scan failed</h2><p class="lede">${esc(e)}</p>`;
   } finally {
     btn.disabled = false; btn.textContent = "Scan again";
   }
 }
 
-async function scanSuperplane() {
+async function loadSuperplane() {
   try {
     const d = await (await fetch("/api/superplane")).json();
-    const probes = (d.probes || []).map((p) =>
-      `<div class="probe"><i class="dot ${p.ok ? "ok" : ""}"></i><div><b>${esc(p.name)}</b><div class="mono">${esc(p.detail)}</div></div></div>`).join("");
-    $("h2").innerHTML = heroHtml("Second sponsor · SuperPlane · CLI install path", d.headline,
-      "The npm package matches the current release", "No install-path contradiction found in this scan.")
-      + (probes ? `<div class="sp">${probes}</div>` : "");
+    render("SuperPlane", "sp", d, []);
   } catch (e) {
-    $("h2").innerHTML = heroHtml("Second sponsor · SuperPlane · CLI install path", null, "SuperPlane check failed", String(e));
+    $("sp-hero").innerHTML = `<div class="kicker">Executive summary · SuperPlane</div><h2>Scan failed</h2><p class="lede">${esc(e)}</p>`;
   }
 }
 
-$("run").onclick = () => { scanRunpod(); scanSuperplane(); };
-scanRunpod();
-scanSuperplane();
+function selectTab(which) {
+  const rp = which === "runpod";
+  $("tab-runpod").classList.toggle("on", rp);
+  $("tab-superplane").classList.toggle("on", !rp);
+  $("tab-runpod").setAttribute("aria-selected", String(rp));
+  $("tab-superplane").setAttribute("aria-selected", String(!rp));
+  $("panel-runpod").classList.toggle("on", rp);
+  $("panel-superplane").classList.toggle("on", !rp);
+}
+
+$("tab-runpod").onclick = () => selectTab("runpod");
+$("tab-superplane").onclick = () => selectTab("superplane");
+$("run").onclick = () => { loadRunpod(); loadSuperplane(); };
+loadRunpod();
+loadSuperplane();
 </script>
 </body>
 </html>
