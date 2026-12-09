@@ -1,4 +1,4 @@
-// Bug Catcher - runs inside a Runpod pod and serves one page with three sponsor tabs.
+// Bug Catcher: one server, three sponsor routes.
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
@@ -7,9 +7,10 @@ const { runSuperplane } = require("./lib/superplane");
 const { runEntire } = require("./lib/entire");
 
 const PORT = process.env.PORT || 3000;
+const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript" };
 const ROUTES = { "/api/scan": runScan, "/api/superplane": runSuperplane, "/api/entire": runEntire };
 
-const server = http.createServer(async (req, res) => {
+http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://localhost");
   try {
     if (ROUTES[url.pathname]) {
@@ -22,12 +23,10 @@ const server = http.createServer(async (req, res) => {
     const root = path.join(__dirname, "public");
     const full = path.join(root, file);
     if (!full.startsWith(root) || !fs.existsSync(full)) { res.writeHead(404); return res.end("Not found"); }
-    res.writeHead(200, { "Content-Type": full.endsWith(".html") ? "text/html" : "text/plain" });
+    res.writeHead(200, { "Content-Type": TYPES[path.extname(full)] || "text/plain" });
     fs.createReadStream(full).pipe(res);
   } catch (e) {
     res.writeHead(500, { "Content-Type": "application/json" });
     res.end(JSON.stringify({ error: String(e?.message ?? e) }));
   }
-});
-
-server.listen(PORT, "0.0.0.0", () => console.log("bug catcher on " + PORT));
+}).listen(PORT, "0.0.0.0", () => console.log("bug catcher on " + PORT));
