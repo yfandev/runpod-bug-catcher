@@ -1,1 +1,0 @@
-(function(){var s=require('fs').readFileSync('server.js','utf8');if(!s.includes('runtime field stays null'))throw new Error('local copy out of date');console.log('ok');})();

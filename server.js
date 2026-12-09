@@ -84,8 +84,8 @@ function scanV2Pods(pods) {
     if (p.status === "RUNNING" && !p.runtime) {
       out.push({
         rule: "RUNNING_WITHOUT_RUNTIME", severity: "high", gpu: p.id, displayName: p.name,
-        title: "Pod is RUNNING but has no runtime address",
-        detail: `status="RUNNING", startedAt=${p.startedAt}, cost=${money(p.cost ?? 0)}, but runtime=null. Billing runs while the pod has no published address to reach.`,
+        title: "Pod is RUNNING but the runtime field stays null",
+        detail: `status="RUNNING", startedAt=${p.startedAt}, cost=${money(p.cost ?? 0)}, but runtime=null. The pod proxy on port 3000 answers traffic while this field stays null, so the field does not report the real address. A client that waits for runtime cannot tell when the pod is ready.`,
       });
     }
     if (p.status === "RUNNING" && (!p.ports || p.ports.length === 0)) {
