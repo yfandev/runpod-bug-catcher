@@ -1,3 +1,5 @@
-# Runpod Bug Catcher
+# Bug Catcher
 
-Small checks for three sponsors, served from a Runpod pod.
+Checks three hackathon sponsors against their own public data and reports each contradiction it finds.
+
+Tabs: Runpod, SuperPlane, Entire. Start with `node server.js`, then open port 3000.
