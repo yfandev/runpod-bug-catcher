@@ -1,1 +1,102 @@
-__INDEX_HTML__
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Runpod Bug Catcher</title>
+<style>
+:root { --bg:#0a0b10; --panel:#12141c; --line:#232735; --text:#e8eaf2; --dim:#8a91a8; --high:#ff5d6c; --med:#ffb020; --low:#4cc2ff; --ok:#3ddc84; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif; }
+header { padding:22px 24px; border-bottom:1px solid var(--line); display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+h1 { font-size:19px; margin:0; letter-spacing:-.01em; }
+.sub { color:var(--dim); font-size:13px; }
+main { max-width:1080px; margin:0 auto; padding:24px; display:grid; gap:18px; }
+button { background:#6c5ce7; color:#fff; border:0; border-radius:9px; padding:11px 18px; font-size:14px; font-weight:600; cursor:pointer; }
+button:disabled { opacity:.5; cursor:progress; }
+.card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:18px; }
+.stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:12px; }
+.stat { background:#0e1017; border:1px solid var(--line); border-radius:11px; padding:12px 14px; }
+.stat b { display:block; font-size:26px; line-height:1.1; }
+.stat span { color:var(--dim); font-size:11px; text-transform:uppercase; letter-spacing:.07em; }
+.finding { border:1px solid var(--line); border-left:4px solid var(--dim); border-radius:11px; padding:14px 16px; margin-bottom:10px; background:#0e1017; }
+.finding.high { border-left-color:var(--high); } .finding.medium { border-left-color:var(--med); } .finding.low { border-left-color:var(--low); }
+.finding h3 { margin:0 0 4px; font-size:14px; }
+.finding p { margin:6px 0 0; color:#c3c8d8; font-size:13px; }
+.tags { display:flex; gap:8px; flex-wrap:wrap; margin-top:9px; font-size:11px; }
+.tag { background:#1b1f2c; border:1px solid var(--line); border-radius:99px; padding:2px 9px; color:var(--dim); }
+.tag.sev { color:#0a0b10; font-weight:700; }
+.sev-high { background:var(--high); } .sev-medium { background:var(--med); } .sev-low { background:var(--low); }
+.probe { display:flex; gap:10px; align-items:flex-start; font-size:13px; padding:7px 0; border-bottom:1px dashed #1d2130; }
+.probe:last-child { border-bottom:0; }
+.dot { width:9px; height:9px; border-radius:50%; margin-top:6px; flex:0 0 9px; background:var(--high); }
+.dot.ok { background:var(--ok); }
+.mono { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px; color:var(--dim); }
+h2 { font-size:13px; text-transform:uppercase; letter-spacing:.08em; color:var(--dim); margin:0 0 12px; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Runpod Bug Catcher</h1>
+    <div class="sub">Runs on a Runpod pod. Reads the GraphQL catalog and the REST v2 API, then reports data that contradicts itself.</div>
+  </div>
+  <div style="margin-left:auto; display:flex; gap:10px; align-items:center">
+    <span class="mono" id="stamp">not run yet</span>
+    <button id="run">Scan now</button>
+  </div>
+</header>
+<main>
+  <section class="card">
+    <h2>Summary</h2>
+    <div class="stats" id="stats"></div>
+  </section>
+  <section class="card">
+    <h2>API probes</h2>
+    <div id="probes"><span class="sub">No scan yet.</span></div>
+  </section>
+  <section class="card">
+    <h2>Findings</h2>
+    <div id="findings"><span class="sub">No scan yet.</span></div>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+async function scan() {
+  const btn = $("run");
+  btn.disabled = true; btn.textContent = "Scanning…";
+  try {
+    const res = await fetch("/api/scan");
+    const d = await res.json();
+    $("stamp").textContent = new Date(d.scannedAt).toLocaleTimeString() + " · " + d.durationMs + " ms";
+    const s = d.summary || {};
+    $("stats").innerHTML = [
+      ["GPUs checked (GraphQL)", s.gpus ?? 0],
+      ["GPUs checked (REST v2)", s.gpusV2 ?? 0],
+      ["High", s.bySeverity?.high ?? 0],
+      ["Medium", s.bySeverity?.medium ?? 0],
+      ["Low", s.bySeverity?.low ?? 0],
+      ["Findings", d.findings.length],
+    ].map(([k, v]) => `<div class="stat"><b>${v}</b><span>${k}</span></div>`).join("");
+    $("probes").innerHTML = d.probes.map((p) =>
+      `<div class="probe"><i class="dot ${p.ok ? "ok" : ""}"></i><div><b>${p.name}</b><div class="mono">${p.detail}</div></div></div>`
+    ).join("");
+    $("findings").innerHTML = d.findings.length
+      ? d.findings.map((f) => `<div class="finding ${f.severity}">
+          <h3>${escapeHtml(f.title)}</h3>
+          <p>${escapeHtml(f.detail)}</p>
+          <div class="tags"><span class="tag sev sev-${f.severity}">${f.severity}</span><span class="tag">${f.rule}</span><span class="tag">${escapeHtml(f.displayName)}</span><span class="tag">${escapeHtml(f.gpu)}</span></div>
+        </div>`).join("")
+      : '<span class="sub">No contradictions found in this scan.</span>';
+  } catch (e) {
+    $("findings").innerHTML = `<span class="sub">Scan failed: ${escapeHtml(String(e))}</span>`;
+  } finally {
+    btn.disabled = false; btn.textContent = "Scan again";
+  }
+}
+function escapeHtml(s) { return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+$("run").onclick = scan;
+scan();
+</script>
+</body>
+</html>
