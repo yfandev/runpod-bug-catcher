@@ -7,14 +7,28 @@
 <style>
 :root { --bg:#0a0b10; --panel:#12141c; --line:#232735; --text:#e8eaf2; --dim:#8a91a8; --high:#ff5d6c; --med:#ffb020; --low:#4cc2ff; --ok:#3ddc84; }
 * { box-sizing:border-box; }
-body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif; }
-header { padding:22px 24px; border-bottom:1px solid var(--line); display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
-h1 { font-size:19px; margin:0; letter-spacing:-.01em; }
+body { margin:0; background:var(--bg); color:var(--text); font:15px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif; }
+header { padding:18px 24px; border-bottom:1px solid var(--line); display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+h1 { font-size:17px; margin:0; letter-spacing:-.01em; }
 .sub { color:var(--dim); font-size:13px; }
-main { max-width:1080px; margin:0 auto; padding:24px; display:grid; gap:18px; }
+main { max-width:1080px; margin:0 auto; padding:22px 24px 40px; display:grid; gap:18px; }
 button { background:#6c5ce7; color:#fff; border:0; border-radius:9px; padding:11px 18px; font-size:14px; font-weight:600; cursor:pointer; }
 button:disabled { opacity:.5; cursor:progress; }
 .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:18px; }
+
+/* Executive summary: front and center. */
+.hero { border:1px solid #3a2230; border-left:6px solid var(--high); border-radius:16px; padding:26px 26px 22px; background:linear-gradient(180deg,#1a1116,#12141c 70%); }
+.kicker { display:inline-flex; align-items:center; gap:8px; font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:#ffb3bb; background:#2a141b; border:1px solid #4a2330; border-radius:99px; padding:4px 11px; margin-bottom:14px; font-weight:700; }
+.hero h2 { font-size:27px; line-height:1.25; margin:0 0 12px; letter-spacing:-.02em; max-width:26ch; }
+.hero .lede { font-size:16px; color:#dfe3ee; margin:0 0 18px; max-width:70ch; }
+.grid2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px; }
+.box { background:#0e1017; border:1px solid var(--line); border-radius:11px; padding:13px 15px; }
+.box span { display:block; font-size:10.5px; letter-spacing:.09em; text-transform:uppercase; color:var(--dim); margin-bottom:6px; font-weight:700; }
+.box p { margin:0; font-size:13.5px; color:#dfe3ee; }
+pre { margin:0; background:#080a0f; border:1px solid var(--line); border-radius:10px; padding:12px 14px; overflow-x:auto; font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace; color:#c9f0d8; white-space:pre-wrap; word-break:break-word; }
+.olist { margin:10px 0 0; padding-left:18px; font-size:13px; color:#dfe3ee; }
+.olist li { margin:4px 0; }
+
 .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:12px; }
 .stat { background:#0e1017; border:1px solid var(--line); border-radius:11px; padding:12px 14px; }
 .stat b { display:block; font-size:26px; line-height:1.1; }
@@ -32,7 +46,7 @@ button:disabled { opacity:.5; cursor:progress; }
 .dot { width:9px; height:9px; border-radius:50%; margin-top:6px; flex:0 0 9px; background:var(--high); }
 .dot.ok { background:var(--ok); }
 .mono { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px; color:var(--dim); }
-h2 { font-size:13px; text-transform:uppercase; letter-spacing:.08em; color:var(--dim); margin:0 0 12px; }
+h2.sec { font-size:13px; text-transform:uppercase; letter-spacing:.08em; color:var(--dim); margin:0 0 12px; }
 </style>
 </head>
 <body>
@@ -47,16 +61,35 @@ h2 { font-size:13px; text-transform:uppercase; letter-spacing:.08em; color:var(-
   </div>
 </header>
 <main>
+  <section class="hero" id="hero">
+    <div class="kicker">Executive summary · most impactful finding</div>
+    <h2 id="hTitle">Scanning the Runpod catalog…</h2>
+    <p class="lede" id="hOneLine">Results appear here.</p>
+    <div class="grid2">
+      <div class="box"><span>What is wrong</span><p id="hWhat">—</p></div>
+      <div class="box"><span>Scope</span><p id="hScope">—</p></div>
+      <div class="box"><span>Impact</span><p id="hImpact">—</p></div>
+      <div class="box"><span>Confidence</span><p id="hConfidence">—</p></div>
+    </div>
+    <div class="box" style="margin-top:14px">
+      <span>Reproduce it</span>
+      <pre id="hRequest">—</pre>
+      <span style="margin-top:12px">Response fields for the worst case</span>
+      <pre id="hResponse">—</pre>
+      <ul class="olist" id="hExamples"></ul>
+    </div>
+  </section>
+
   <section class="card">
-    <h2>Summary</h2>
+    <h2 class="sec">Summary</h2>
     <div class="stats" id="stats"></div>
   </section>
   <section class="card">
-    <h2>API probes</h2>
+    <h2 class="sec">API probes</h2>
     <div id="probes"><span class="sub">No scan yet.</span></div>
   </section>
   <section class="card">
-    <h2>Findings</h2>
+    <h2 class="sec">All findings</h2>
     <div id="findings"><span class="sub">No scan yet.</span></div>
   </section>
 </main>
@@ -69,6 +102,23 @@ async function scan() {
     const res = await fetch("/api/scan");
     const d = await res.json();
     $("stamp").textContent = new Date(d.scannedAt).toLocaleTimeString() + " · " + d.durationMs + " ms";
+
+    const h = d.headline;
+    if (h) {
+      $("hTitle").textContent = h.title;
+      $("hOneLine").textContent = h.oneLine;
+      $("hWhat").textContent = h.what;
+      $("hScope").textContent = h.scope;
+      $("hImpact").textContent = h.impact;
+      $("hConfidence").textContent = h.confidence;
+      $("hRequest").textContent = h.request;
+      $("hResponse").textContent = h.response;
+      $("hExamples").innerHTML = h.examples.map((e) => `<li>${escapeHtml(e)}</li>`).join("");
+    } else {
+      $("hTitle").textContent = "No price contradiction found in this scan";
+      $("hOneLine").textContent = "The catalog did not return a price for a tier marked as off. Other findings are below.";
+    }
+
     const s = d.summary || {};
     $("stats").innerHTML = [
       ["GPUs checked (GraphQL)", s.gpus ?? 0],
@@ -89,7 +139,8 @@ async function scan() {
         </div>`).join("")
       : '<span class="sub">No contradictions found in this scan.</span>';
   } catch (e) {
-    $("findings").innerHTML = `<span class="sub">Scan failed: ${escapeHtml(String(e))}</span>`;
+    $("hTitle").textContent = "Scan failed";
+    $("hOneLine").textContent = String(e);
   } finally {
     btn.disabled = false; btn.textContent = "Scan again";
   }
