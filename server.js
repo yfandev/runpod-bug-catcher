@@ -1,6 +1,5 @@
 // Runpod Bug Catcher - runs inside a Runpod pod.
 // Reads the public GraphQL catalog and the authenticated REST v2 API, then reports data that contradicts itself.
-// Also checks the SuperPlane CLI install path from npm against the latest release.
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
@@ -332,8 +331,7 @@ async function runSuperplane() {
 }
 
 const server = http.createServer(async (req, res) => {
-  const pathname = new URL(req.url, "http://localhost").pathname;
-  if (pathname === "/api/superplane") {
+  if (new URL(req.url, "http://localhost").pathname === "/api/superplane") {
     try {
       const data = await runSuperplane();
       res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
@@ -344,3 +342,23 @@ const server = http.createServer(async (req, res) => {
     }
   }
   const url = new URL(req.url, "http://localhost");
+  try {
+    if (url.pathname === "/api/scan") {
+      const data = await runScan();
+      res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+      return res.end(JSON.stringify(data, null, 2));
+    }
+    if (url.pathname === "/healthz") { res.writeHead(200); return res.end("ok"); }
+    const file = url.pathname === "/" ? "index.html" : url.pathname.replace(/^\//, "");
+    const root = path.join(__dirname, "public");
+    const full = path.join(root, file);
+    if (!full.startsWith(root) || !fs.existsSync(full)) { res.writeHead(404); return res.end("Not found"); }
+    res.writeHead(200, { "Content-Type": full.endsWith(".html") ? "text/html" : "text/plain" });
+    fs.createReadStream(full).pipe(res);
+  } catch (e) {
+    res.writeHead(500, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ error: String(e?.message ?? e) }));
+  }
+});
+
+server.listen(PORT, "0.0.0.0", () => console.log(`bug catcher on ${PORT}`));
