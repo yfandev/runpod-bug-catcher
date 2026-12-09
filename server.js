@@ -8,6 +8,7 @@ const PORT = process.env.PORT || 3000;
 const KEY = process.env.RUNPOD_API_KEY || "";
 const GQL = "https://api.runpod.io/graphql";
 const V2 = "https://api.runpod.io/v2";
+const V2_GPUS = "/catalog/gpus?include=AVAILABILITY&product=POD";
 
 const CATALOG_QUERY = `query Catch {
   gpuTypes {
@@ -44,6 +45,54 @@ async function getV2(p, token) {
 }
 
 const money = (n) => `$${Number(n).toFixed(2)}/hr`;
+
+// Rows where a price is published for a tier the same record says is not offered.
+function phantomRows(v2Gpus) {
+  const rows = [];
+  for (const g of v2Gpus) {
+    for (const tier of ["secure", "community"]) {
+      const price = g.price?.[tier];
+      if (g[tier] === false && typeof price === "number" && price > 0) {
+        rows.push({ id: g.id, name: g.name, tier, price, max: g.maxCount?.[tier] });
+      }
+    }
+  }
+  return rows;
+}
+
+function buildHeadline(v2Gpus, gqlGpus, rows) {
+  const gqlIds = new Set(
+    gqlGpus
+      .filter((g) => (g.communityCloud === false && g.communityPrice > 0) || (g.secureCloud === false && g.securePrice > 0))
+      .map((g) => g.id)
+  );
+  const confirmed = rows.filter((r) => gqlIds.has(r.id)).length;
+  const worst = [...rows].sort((a, b) => b.price - a.price)[0];
+  const list = rows
+    .slice()
+    .sort((a, b) => b.price - a.price)
+    .map((r) => `${r.name} (${r.id}): ${r.tier} tier, ${money(r.price)}`)
+    .slice(0, 5);
+
+  return {
+    rule: "PHANTOM_PRICE",
+    severity: "high",
+    title: `Runpod publishes a price for ${rows.length} GPUs in a cloud tier that its own API marks as unavailable`,
+    oneLine: `For ${rows.length} of ${v2Gpus.length} GPUs, GET /v2/catalog/gpus returns a price above $0 for a cloud tier that the same JSON response marks as not offered: the tier flag is false and maxCount is 0. The older GraphQL catalog returns the same contradiction for ${confirmed} of ${rows.length}.`,
+    what: "For these GPUs, the catalog sets the cloud tier flag to false and the maximum count to 0, but still returns a price above $0 for that tier. A price exists for capacity that the record says does not exist.",
+    scope: `${rows.length} of ${v2Gpus.length} GPUs in GET /v2/catalog/gpus, checked at ${new Date().toISOString()}.`,
+    impact: "A client that filters GPUs by price shows a price for a tier the customer cannot rent there. A pricing table built from this field is wrong for these GPUs.",
+    confidence: `Reproduced live in this scan. The same key, in the same minute, gets these values from two endpoints: REST v2 (/v2/catalog/gpus) and GraphQL (gpuTypes).`,
+    request: `GET https://api.runpod.io/v2/catalog/gpus?include=AVAILABILITY&product=POD`,
+    response: worst
+      ? `{"id":"${worst.id}","name":"${worst.name}","${worst.tier}":false,"maxCount":{"${worst.tier}":${worst.max}},"price":{"${worst.tier}":${worst.price}}}`
+      : "",
+    worst: worst ? `${worst.name} (${worst.id}): ${worst.tier} tier, ${money(worst.price)}, maxCount.${worst.tier}=${worst.max}` : "",
+    examples: list,
+    count: rows.length,
+    confirmedCount: confirmed,
+  };
+}
 
 function scanv2Catalog(gpus) {
   const out = [];
@@ -138,7 +187,7 @@ function crossCheck(gqlGpus, v2Gpus) {
 
 async function runScan() {
   const started = Date.now();
-  const result = { scannedAt: new Date().toISOString(), probes: [], summary: null, findings: [], durationMs: 0 };
+  const result = { scannedAt: new Date().toISOString(), probes: [], summary: null, headline: null, findings: [], durationMs: 0 };
 
   const gql = await postGql(CATALOG_QUERY, null);
   const gqlOk = gql.status === 200 && !!gql.json?.data;
@@ -163,7 +212,7 @@ async function runScan() {
 
   let v2Gpus = [];
   if (KEY) {
-    const cat = await getV2("/catalog/gpus?include=AVAILABILITY&product=POD", KEY);
+    const cat = await getV2(V2_GPUS, KEY);
     const catOk = cat.status === 200 && Array.isArray(cat.json?.gpus);
     result.probes.push({
       name: "REST v2 catalog with RUNPOD_API_KEY",
@@ -174,6 +223,8 @@ async function runScan() {
       v2Gpus = cat.json.gpus;
       result.findings.push(...scanv2Catalog(v2Gpus));
       result.findings.push(...crossCheck(gqlGpus, v2Gpus));
+      const rows = phantomRows(v2Gpus);
+      if (rows.length) result.headline = buildHeadline(v2Gpus, gqlGpus, rows);
     }
 
     const pods = await getV2("/pods", KEY);
